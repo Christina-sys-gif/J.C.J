@@ -1,0 +1,85 @@
+// schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String          @id @default(uuid())
+  email         String          @unique
+  passwordHash  String?
+  firstName     String?
+  lastName      String?
+  phone         String?
+  userType      String          @default("basic") // "basic" | "premium" | "admin"
+  subscription  Subscription?
+  preferences   UserPreference?
+  sentMessages  ChatMessage[] // One User can send many messages
+  notifications Notification[] // One User can have many Notifications
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model Subscription {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  startDate DateTime
+  endDate   DateTime
+  status    String   @default("active") // "active" | "expired" | "cancelled"
+  createdAt DateTime @default(now())
+}
+
+model Car {
+  id           String     @id @default(uuid())
+  make         String
+  model        String
+  year         Int
+  price        Float
+  mileage      Int?
+  fuelType     String?
+  transmission String?
+  color        String?
+  description  String?
+  isPremium    Boolean    @default(false)
+  images       CarImage[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model CarImage {
+  id        String  @id @default(uuid())
+  carId     String
+  car       Car     @relation(fields: [carId], references: [id])
+  imageUrl  String
+  isPrimary Boolean @default(false)
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  senderId  String?
+  sender    User?    @relation(fields: [senderId], references: [id])
+  message   String
+  isBot     Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model UserPreference {
+  userId   String @id
+  user     User   @relation(fields: [userId], references: [id])
+  language String @default("en") // "en" | "fr" | "es"
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
